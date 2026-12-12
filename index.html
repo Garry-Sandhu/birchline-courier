@@ -231,7 +231,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { border-color
         <label class="field" for="deliveryAddr"><span id="deliveryLabel">Delivery address in Kenora</span><input type="text" id="deliveryAddr"></label>
         <label class="field" for="contents">What is in the parcels?<textarea id="contents" placeholder="Example: one pair of winter boots in the original box, one printed contract."></textarea>
           <span class="hint">List every item. Anything we cannot match to this description may be refused.</span></label>
-        <label class="field" for="declared">Declared value of everything, in dollars<input type="number" id="declared" min="1" step="1" inputmode="numeric">
+        <label class="field" for="declared">Declared value of everything, in dollars<input type="text" id="declared" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="6">
           <span class="hint" id="declaredHint"></span></label>
         <label class="field" for="notes">Notes for the driver (optional)<input type="text" id="notes" placeholder="Gate code, best time to knock, fragile side"></label>
       </div>
@@ -475,7 +475,6 @@ function refresh() {
   $("cargoRemain").textContent = used + " of " + room + " units used";
 
   // Declared value
-  $("declared").max = CONFIG.maxDeclared;
   $("declaredHint").textContent = "Maximum " + money(CONFIG.maxDeclared) + " per booking. This is the most we can pay if something is lost or damaged.";
 
   // Summary
@@ -644,6 +643,7 @@ $("againBtn").addEventListener("click", () => {
 buildDates();
 buildSizes();
 $("terms").addEventListener("scroll", checkScrolled);
+$("declared").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/\D/g, ""); });
 $("bookingForm").addEventListener("input", validate);
 $("bookingForm").addEventListener("change", (e) => {
   if (e.target.id === "runDate" || e.target.name === "dir") refresh(); else validate();
