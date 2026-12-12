@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Birchline Courier</title>
+<meta name="claude:search" content="A booking page for a Saturday parcel courier between Winnipeg and Kenora. A sender picks a run date and direction, chooses small, medium or large parcels against a 20-unit cargo limit, enters pickup and delivery details, ticks each shipping declaration, scrolls through the terms, and creates a booking request. Styled like a green highway guide sign.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a highway guide sign up top, then one narrow column of four numbered steps (a real sequence). */
+:root {
+  --sign: #0a5c45;
+  --sign-ink: #f4f7f2;
+  --paper: #eef1ec;
+  --ink: #14201b;
+  --amber: #f0b323;
+  --line: #c3cdc4;
+  --danger: #a63a2b;
+  --font-display: "Overpass", "Highway Gothic", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "Overpass", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-terms: "Source Serif 4", Georgia, "Times New Roman", serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.5;
+}
+.wrap { max-width: 760px; margin: 0 auto; padding: 20px 16px 72px; }
+
+/* Sign */
+.sign {
+  background: var(--sign);
+  color: var(--sign-ink);
+  border-radius: 14px;
+  padding: 26px 26px 22px;
+  box-shadow: inset 0 0 0 5px var(--sign), inset 0 0 0 8px var(--sign-ink);
+}
+.sign .brand { font-family: var(--font-display); font-weight: 600; font-size: 1rem; letter-spacing: 0.02em; margin: 0 0 10px; padding: 0 6px; opacity: 0.92; }
+.sign .route { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin: 0; padding: 0 6px; font-family: var(--font-display); font-weight: 800; font-size: clamp(2.1rem, 8.5vw, 3.6rem); line-height: 1.05; }
+.sign .route svg { width: 1.3em; height: 0.75em; flex: none; }
+.sign .tag { margin: 10px 0 0; padding: 0 6px; font-size: 1.05rem; }
+.legs { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: 18px 6px 0; border-top: 2px solid rgba(244,247,242,0.55); }
+.legs > div { padding: 14px 14px 0 0; }
+.legs > div + div { padding-left: 16px; border-left: 2px solid rgba(244,247,242,0.55); }
+.legs h2 { margin: 0 0 4px; font-size: 1rem; font-weight: 800; }
+.legs p { margin: 0; font-size: 0.95rem; line-height: 1.4; }
+
+/* Form */
+form { margin-top: 28px; display: flex; flex-direction: column; gap: 34px; }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { display: flex; align-items: center; gap: 12px; padding: 0; margin-bottom: 14px; font-family: var(--font-display); font-weight: 800; font-size: 1.45rem; }
+legend .n { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--sign); color: var(--sign-ink); font-size: 1rem; font-weight: 800; }
+.stack { display: flex; flex-direction: column; gap: 14px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+label.field { display: flex; flex-direction: column; gap: 5px; font-weight: 600; font-size: 0.95rem; }
+.hint { font-weight: 400; font-size: 0.87rem; color: #44544c; }
+input[type="text"], input[type="tel"], input[type="email"], input[type="number"], select, textarea {
+  width: 100%; font: inherit; font-weight: 400; color: var(--ink); background: #fff;
+  border: 1.5px solid var(--line); border-radius: 8px; padding: 11px 12px; min-height: 48px;
+}
+textarea { min-height: 84px; resize: vertical; }
+:focus-visible { outline: 3px solid var(--sign); outline-offset: 2px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { border-color: var(--sign); }
+
+/* Direction cards */
+.dirs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.dir { display: flex; gap: 10px; align-items: flex-start; background: #fff; border: 1.5px solid var(--line); border-radius: 10px; padding: 12px 14px; cursor: pointer; }
+.dir input { margin-top: 5px; accent-color: var(--sign); width: 18px; height: 18px; flex: none; }
+.dir:has(input:checked) { border-color: var(--sign); box-shadow: 0 0 0 2px var(--sign); }
+.dir:has(input:disabled) { opacity: 0.5; cursor: not-allowed; }
+.dir b { display: block; font-size: 1.05rem; }
+.dir span.sub { display: block; font-size: 0.88rem; color: #44544c; line-height: 1.35; }
+
+/* Parcel sizes */
+.sizes { display: flex; flex-direction: column; border-top: 1.5px solid var(--line); }
+.size { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; align-items: center; padding: 14px 0; border-bottom: 1.5px solid var(--line); }
+.size h3 { margin: 0; font-size: 1.1rem; font-weight: 800; }
+.size p { margin: 2px 0 0; font-size: 0.88rem; color: #44544c; line-height: 1.35; }
+.size .price { font-weight: 800; font-variant-numeric: tabular-nums; margin-right: 6px; }
+.stepper { display: flex; align-items: center; gap: 6px; }
+.stepper button { width: 44px; height: 44px; border-radius: 8px; border: 1.5px solid var(--sign); background: #fff; color: var(--sign); font: inherit; font-size: 1.4rem; font-weight: 800; line-height: 1; cursor: pointer; }
+.stepper button:hover:not(:disabled) { background: var(--sign); color: var(--sign-ink); }
+.stepper button:disabled { border-color: var(--line); color: #98a59c; cursor: not-allowed; }
+.stepper output { min-width: 34px; text-align: center; font-weight: 800; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+
+/* Cargo meter */
+.cargo { margin-top: 18px; }
+.cargo-top { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-weight: 600; font-size: 0.95rem; margin-bottom: 8px; }
+.cells { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; }
+.cells i { height: 22px; border-radius: 3px; background: #fff; border: 1.5px solid var(--line); }
+.cells i.mine { background: var(--amber); border-color: #b98a0c; }
+.cells i.taken { background: #aab5ac; border-color: #8b988e; }
+.cargo-key { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; font-size: 0.85rem; color: #44544c; }
+.cargo-key span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; border: 1.5px solid var(--line); background: #fff; }
+.cargo-key .k-mine::before { background: var(--amber); border-color: #b98a0c; }
+.cargo-key .k-taken::before { background: #aab5ac; border-color: #8b988e; }
+.over { color: var(--danger); }
+
+/* Declarations */
+.checks { display: flex; flex-direction: column; gap: 10px; }
+.check { display: flex; gap: 12px; align-items: flex-start; background: #fff; border: 1.5px solid var(--line); border-radius: 10px; padding: 12px 14px; cursor: pointer; }
+.check input { width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--sign); flex: none; }
+.check:has(input:checked) { border-color: var(--sign); background: #f6faf6; }
+.check:has(input:disabled) { opacity: 0.55; cursor: not-allowed; }
+.check span { line-height: 1.4; }
+.decl-box { background: #fff; border: 1.5px solid var(--line); border-radius: 10px; padding: 16px 16px 14px; }
+.decl-box h3 { margin: 0 0 8px; font-size: 1rem; }
+.decl-box ol { margin: 0 0 14px; padding-left: 22px; font-size: 0.97rem; line-height: 1.45; }
+.decl-box li { margin-bottom: 6px; padding-left: 2px; }
+.decl-box .check { background: var(--paper); }
+.banned { margin: 4px 0 18px; padding: 14px 16px; background: #fff; border-left: 6px solid var(--danger); border-radius: 4px; }
+.banned h3 { margin: 0 0 8px; font-size: 1rem; }
+.banned ul { margin: 0; padding-left: 20px; columns: 2; column-gap: 28px; font-size: 0.92rem; line-height: 1.4; }
+.banned li { margin-bottom: 4px; break-inside: avoid; }
+
+/* Terms */
+.terms { height: 280px; overflow-y: auto; background: #fff; border: 1.5px solid var(--line); border-radius: 10px; padding: 18px 20px; font-family: var(--font-terms); font-size: 1rem; line-height: 1.65; }
+.terms h3 { font-family: var(--font-display); font-size: 1rem; margin: 20px 0 4px; }
+.terms h3:first-child { margin-top: 0; }
+.terms p { margin: 0 0 8px; max-width: 65ch; }
+.scroll-note { display: flex; align-items: center; gap: 8px; margin: 8px 0 12px; font-size: 0.9rem; font-weight: 600; color: #44544c; }
+.scroll-note.done { color: var(--sign); }
+.scroll-note .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--amber); flex: none; }
+.scroll-note.done .dot { background: var(--sign); }
+
+/* Submit */
+.summary { background: #fff; border: 1.5px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; grid-template-columns: 1fr auto; gap: 4px 0; font-variant-numeric: tabular-nums; }
+.summary .total { font-weight: 800; font-size: 1.3rem; border-top: 1.5px solid var(--line); padding-top: 8px; margin-top: 4px; }
+.summary .total-val { border-top: 1.5px solid var(--line); padding-top: 8px; margin-top: 4px; font-weight: 800; font-size: 1.3rem; text-align: right; }
+.summary .r { text-align: right; }
+.go { width: 100%; min-height: 56px; border: 0; border-radius: 10px; background: var(--sign); color: var(--sign-ink); font: inherit; font-weight: 800; font-size: 1.15rem; cursor: pointer; }
+.go:hover:not(:disabled) { background: #08493a; }
+.go:disabled { background: #b7c2b9; color: #55645b; cursor: not-allowed; }
+.status { margin: 10px 0 0; font-size: 0.92rem; color: #44544c; min-height: 1.4em; }
+.status.ready { color: var(--sign); font-weight: 600; }
+
+/* Confirmation */
+.done-card { background: #fff; border: 1.5px solid var(--sign); border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+.done-card h2 { margin: 0; font-family: var(--font-display); font-size: 1.6rem; }
+.done-card p { margin: 0; }
+.done-card pre { margin: 0; white-space: pre-wrap; word-break: break-word; background: var(--paper); border-radius: 8px; padding: 14px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.82rem; line-height: 1.5; max-height: 340px; overflow: auto; }
+.btns { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn2 { min-height: 48px; padding: 0 20px; border-radius: 8px; border: 1.5px solid var(--sign); background: #fff; color: var(--sign); font: inherit; font-weight: 800; cursor: pointer; }
+.btn2.primary { background: var(--sign); color: var(--sign-ink); }
+[hidden] { display: none !important; }
+
+@media (max-width: 560px) {
+  .row2, .dirs { grid-template-columns: 1fr; }
+  .legs { grid-template-columns: 1fr; }
+  .legs > div + div { padding-left: 0; border-left: 0; border-top: 2px solid rgba(244,247,242,0.55); margin-top: 14px; }
+  .banned ul { columns: 1; }
+  .sign { padding: 22px 16px 18px; }
+  .size { grid-template-columns: 1fr; }
+  .stepper { justify-content: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<!-- DRAFT NOTE FOR THE OPERATOR: the terms below are a plain-language draft. Have a lawyer review them before relying on them. -->
+<div class="wrap">
+
+  <header class="sign">
+    <p class="brand">Birchline Courier</p>
+    <h1 class="route">
+      <span>Winnipeg</span>
+      <svg viewBox="0 0 52 30" aria-hidden="true" focusable="false"><path d="M2 10h40M34 2l10 8-10 8M50 20H10M18 12l-10 8 10 8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Kenora</span>
+    </h1>
+    <p class="tag">One drive each way, every Saturday. Your parcel rides in the car with the driver, door to door.</p>
+    <div class="legs">
+      <div>
+        <h2>Winnipeg to Kenora</h2>
+        <p>Picked up Friday evening. Delivered Saturday afternoon.</p>
+      </div>
+      <div>
+        <h2>Kenora to Winnipeg</h2>
+        <p>Picked up Saturday afternoon. Delivered before the end of Saturday.</p>
+      </div>
+    </div>
+  </header>
+
+  <form id="bookingForm" novalidate>
+
+    <fieldset id="step1">
+      <legend><span class="n">1</span>Pick your run</legend>
+      <label class="field" for="runDate">Saturday
+        <select id="runDate"></select>
+      </label>
+      <div class="dirs" role="radiogroup" aria-label="Direction">
+        <label class="dir" for="dirWK"><input type="radio" name="dir" id="dirWK" value="WK" checked><span><b>Winnipeg to Kenora</b><span class="sub" id="subWK"></span></span></label>
+        <label class="dir" for="dirKW"><input type="radio" name="dir" id="dirKW" value="KW"><span><b>Kenora to Winnipeg</b><span class="sub" id="subKW"></span></span></label>
+      </div>
+      <p class="hint" style="margin:10px 0 0" id="closeHint"></p>
+    </fieldset>
+
+    <fieldset id="step2">
+      <legend><span class="n">2</span>Choose your parcels</legend>
+      <div class="sizes" id="sizes"></div>
+      <div class="cargo" aria-live="polite">
+        <div class="cargo-top"><span id="cargoLabel"></span><span id="cargoRemain"></span></div>
+        <div class="cells" id="cells" aria-hidden="true"></div>
+        <div class="cargo-key"><span class="k-mine">Your parcels</span><span class="k-taken">Already booked</span><span>Free</span></div>
+      </div>
+    </fieldset>
+
+    <fieldset id="step3">
+      <legend><span class="n">3</span>Who and where</legend>
+      <div class="stack">
+        <div class="row2">
+          <label class="field" for="senderName">Your name<input type="text" id="senderName" autocomplete="name"></label>
+          <label class="field" for="senderPhone">Your phone<input type="tel" id="senderPhone" autocomplete="tel"></label>
+        </div>
+        <label class="field" for="senderEmail">Your email<input type="email" id="senderEmail" autocomplete="email"></label>
+        <label class="field" for="pickupAddr"><span id="pickupLabel">Pickup address in Winnipeg</span><input type="text" id="pickupAddr" autocomplete="street-address">
+          <span class="hint">Towns along the highway: text first to ask if we can stop.</span></label>
+        <div class="row2">
+          <label class="field" for="recipName">Recipient name<input type="text" id="recipName"></label>
+          <label class="field" for="recipPhone">Recipient phone<input type="tel" id="recipPhone"></label>
+        </div>
+        <label class="field" for="deliveryAddr"><span id="deliveryLabel">Delivery address in Kenora</span><input type="text" id="deliveryAddr"></label>
+        <label class="field" for="contents">What is in the parcels?<textarea id="contents" placeholder="Example: one pair of winter boots in the original box, one printed contract."></textarea>
+          <span class="hint">List every item. Anything we cannot match to this description may be refused.</span></label>
+        <label class="field" for="declared">Declared value of everything, in dollars<input type="number" id="declared" min="1" step="1" inputmode="numeric">
+          <span class="hint" id="declaredHint"></span></label>
+        <label class="field" for="notes">Notes for the driver (optional)<input type="text" id="notes" placeholder="Gate code, best time to knock, fragile side"></label>
+      </div>
+    </fieldset>
+
+    <fieldset id="step4">
+      <legend><span class="n">4</span>Confirm what you are sending</legend>
+      <div class="banned">
+        <h3>We never carry</h3>
+        <ul>
+          <li>Cannabis or cannabis products</li>
+          <li>Alcohol, tobacco or vapes</li>
+          <li>Prescription or other medication, unless it is in a sealed pharmacy bag labelled with the recipient's name</li>
+          <li>Cash, gift cards, cheques or anything that works like money</li>
+          <li>Firearms, ammunition or other weapons</li>
+          <li>Explosives, fireworks, fuel, or other hazardous goods</li>
+          <li>Live animals or food that needs refrigeration</li>
+          <li>Stolen, counterfeit or restricted goods</li>
+          <li>Anything illegal to have, send or receive in Manitoba, Ontario or Canada</li>
+          <li>Anything worth more than the declared value limit</li>
+        </ul>
+      </div>
+      <div class="decl-box" id="declarations">
+        <h3>Your declaration</h3>
+        <ol id="declList">
+          <li>I have described the contents truthfully and completely, and nothing in my parcels is illegal.</li>
+          <li>None of my parcels contain anything on the "We never carry" list.</li>
+          <li>I own everything I am sending, or I am allowed to send it, and the recipient knows it is coming.</li>
+          <li>I packed and sealed each parcel myself and I know exactly what is inside.</li>
+          <li>The declared value is accurate. I understand our liability is limited to it, up to the maximum in the terms.</li>
+          <li>I understand the driver may ask to see inside a parcel, may refuse it, and may report anything illegal to the police.</li>
+        </ol>
+        <label class="check" for="declAll"><input type="checkbox" id="declAll"><span><b>I confirm all six statements above are true.</b></span></label>
+      </div>
+
+      <h3 style="margin:26px 0 8px;font-family:var(--font-display);font-size:1.1rem">Terms of service</h3>
+      <div class="terms" id="terms" tabindex="0" role="region" aria-label="Terms of service. Scroll to the end to continue.">
+        <h3>1. The service</h3>
+        <p>Birchline Courier ("we") carries parcels in a passenger vehicle between Winnipeg, Manitoba and Kenora, Ontario on Saturdays. We are a small, one-driver service, not a freight carrier. The pickup and delivery times on this page are our plan for the day. Weather, road closures, collisions and other things outside our control can change them, and we are not liable for delays they cause.</p>
+        <h3>2. Sizes and weights</h3>
+        <p>Small parcels are up to 12 x 12 x 8 inches and 5 kg. Medium parcels are up to 20 x 16 x 12 inches and 15 kg. Large parcels are up to 30 x 20 x 20 inches and 25 kg. Each run has a fixed amount of cargo space. We can refuse a parcel that is larger or heavier than what you booked, or that does not fit safely.</p>
+        <h3>3. Items we never carry</h3>
+        <p>We do not carry any item on the "We never carry" list above. We also do not carry anything the sender cannot describe, and we may refuse any parcel that does not match its description.</p>
+        <h3>4. What you promise as the sender</h3>
+        <p>You promise that the contents match your description, that nothing in the parcel is illegal to have, send or receive, that you own the contents or have permission to send them, and that the recipient knows the parcel is coming. You promise to give us true names, phone numbers and addresses for yourself and the recipient.</p>
+        <h3>5. Our right to inspect and refuse</h3>
+        <p>We may ask you to open a parcel before pickup and show us what is inside. We may refuse any parcel, before or after pickup, if we have a reason to doubt the description or the contents. If we find or reasonably suspect that a parcel contains something illegal or dangerous, we may stop the delivery, keep the parcel safe, and contact the police. In that case the full fee still applies.</p>
+        <h3>6. Declared value and our liability</h3>
+        <p>You tell us the total value of your parcels when you book. If we lose or damage a parcel while it is in our care, we will pay the actual loss, up to the declared value and never more than the maximum declared value shown on this page. We do not provide separate cargo insurance. If your parcel is worth more than the maximum, or you want more protection, arrange your own insurance or do not book. We are not responsible for loss caused by poor packing, by the nature of the contents, by delays, or for indirect losses such as lost sales or lost time. Nothing in these terms limits any liability that the law does not allow us to limit.</p>
+        <h3>7. If you break these terms</h3>
+        <p>If a parcel breaks these terms, you are responsible for any fine, loss, damage or legal cost it causes us, including damage to our vehicle.</p>
+        <h3>8. Pickup and delivery</h3>
+        <p>You or someone you choose must hand over the parcel at the pickup address. The recipient or someone they choose must be there to receive it. We may confirm the recipient's name when we hand over the parcel and may take a photo of the parcel at the door as proof of delivery. If nobody is there, we will try to reach you and the recipient. The parcel can then be held until the next run or returned to you, and the full fee still applies.</p>
+        <h3>9. Payment and cancellation</h3>
+        <p>Payment is due before pickup by Interac e-Transfer, unless we agree otherwise in writing. You may cancel at no charge until 24 hours before the pickup time. After that, we may charge the fee.</p>
+        <h3>10. Records and privacy</h3>
+        <p>We keep your booking, your acceptance of these terms, our messages with you, and any delivery photos for up to two years. We use your information only to run the service, to protect ourselves in a dispute, and to answer a lawful request from the police or a court.</p>
+        <h3>11. Governing law</h3>
+        <p>These terms are governed by the laws of Manitoba and the federal laws of Canada that apply there. By ticking the box below, you confirm that you have read these terms to the end and agree to them.</p>
+      </div>
+      <p class="scroll-note" id="scrollNote"><span class="dot"></span><span id="scrollText">Scroll to the end of the terms to unlock the last box.</span></p>
+      <div class="checks">
+        <label class="check" for="agree"><input type="checkbox" id="agree" disabled><span>I have read the full terms of service and I agree to them.</span></label>
+      </div>
+      <label class="field" for="signName" style="margin-top:14px">Type your full name to sign<input type="text" id="signName" autocomplete="off">
+        <span class="hint">It must match your name in step 3.</span></label>
+    </fieldset>
+
+    <section aria-label="Price and booking">
+      <div class="summary" id="summary" aria-live="polite"></div>
+      <p class="status" id="status" aria-live="polite"></p>
+      <button type="submit" class="go" id="go" disabled>Create booking request</button>
+    </section>
+  </form>
+
+  <section class="done-card" id="done" hidden aria-live="polite">
+    <h2>Your booking request is ready</h2>
+    <p id="doneLead"></p>
+    <pre id="record"></pre>
+    <div class="btns">
+      <button type="button" class="btn2 primary" id="copyBtn">Copy booking request</button>
+      <button type="button" class="btn2" id="againBtn">Start a new booking</button>
+    </div>
+    <p class="hint" id="copyNote"></p>
+  </section>
+
+</div>
+
+<script>
+/* ---- Edit these to run the service ---- */
+const CONFIG = {
+  termsVersion: "2026-12-09 draft",
+  capacityUnits: 20,                 // cargo units per run, per direction
+  maxDeclared: 1000,                 // maximum declared value in dollars
+  weeksAhead: 8,
+  closeDay: "Thursday 8:00 pm",      // bookings for a Saturday close here (Winnipeg time)
+  contact: { phone: "(204) 555-0100", email: "bookings@birchline.example" },
+  sizes: [
+    { id: "small",  name: "Small",  units: 1, price: 50,  spec: "Up to 12 x 12 x 8 in, 5 kg. About a shoebox." },
+    { id: "medium", name: "Medium", units: 3, price: 75,  spec: "Up to 20 x 16 x 12 in, 15 kg. About a carry-on suitcase." },
+    { id: "large",  name: "Large",  units: 8, price: 125, spec: "Up to 30 x 20 x 20 in, 25 kg. Two people to lift, so keep it light." }
+  ],
+  // Units already sold on a run. Key is "YYYY-MM-DD|WK" or "YYYY-MM-DD|KW". Update by hand as bookings come in.
+  booked: { }
+};
+
+const $ = (id) => document.getElementById(id);
+const money = (n) => "$" + n.toFixed(0);
+const state = { counts: { small: 0, medium: 0, large: 0 }, scrolled: false };
+const DIRS = { WK: { label: "Winnipeg to Kenora", from: "Winnipeg", to: "Kenora" }, KW: { label: "Kenora to Winnipeg", from: "Kenora", to: "Winnipeg" } };
+
+/* ---- Saturdays, in Winnipeg time ---- */
+function winnipegNow() {
+  const p = {};
+  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Winnipeg", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })
+    .formatToParts(new Date()).forEach((x) => { p[x.type] = x.value; });
+  return { y: +p.y || +p.year, m: +p.month, d: +p.day, h: (+p.hour) % 24, min: +p.minute };
+}
+function openSaturdays() {
+  const n = winnipegNow();
+  const nowWall = Date.UTC(n.y || new Date().getFullYear(), n.m - 1, n.d, n.h, n.min);
+  const base = Date.UTC(n.y || new Date().getFullYear(), n.m - 1, n.d);
+  const dow = new Date(base).getUTCDay();
+  let sat = base + ((6 - dow + 7) % 7) * 864e5;
+  const out = [];
+  while (out.length < CONFIG.weeksAhead) {
+    const cutoff = sat - 2 * 864e5 + 20 * 36e5; // Thursday 8 pm
+    if (nowWall < cutoff) out.push(new Date(sat));
+    sat += 7 * 864e5;
+  }
+  return out;
+}
+const iso = (d) => d.toISOString().slice(0, 10);
+const longDate = (d) => d.toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
+const shortDate = (d) => d.toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+
+const saturdays = openSaturdays();
+function selDate() { return $("runDate").value; }
+function selDir() { return document.querySelector('input[name="dir"]:checked').value; }
+function bookedUnits(dateIso, dir) { return CONFIG.booked[dateIso + "|" + dir] || 0; }
+function remaining(dateIso, dir) { return Math.max(0, CONFIG.capacityUnits - bookedUnits(dateIso, dir)); }
+function unitsChosen() { return CONFIG.sizes.reduce((s, z) => s + state.counts[z.id] * z.units, 0); }
+function priceChosen() { return CONFIG.sizes.reduce((s, z) => s + state.counts[z.id] * z.price, 0); }
+
+/* ---- Build the page ---- */
+function buildDates() {
+  const sel = $("runDate");
+  sel.innerHTML = "";
+  saturdays.forEach((d) => {
+    const o = document.createElement("option");
+    o.value = iso(d);
+    o.textContent = longDate(d);
+    sel.appendChild(o);
+  });
+}
+function buildSizes() {
+  const host = $("sizes");
+  host.innerHTML = "";
+  CONFIG.sizes.forEach((z) => {
+    const row = document.createElement("div");
+    row.className = "size";
+    row.innerHTML =
+      '<div><h3>' + z.name + ' <span class="price">' + money(z.price) + '</span></h3><p>' + z.spec + ' Uses ' + z.units + (z.units === 1 ? ' unit' : ' units') + '.</p></div>' +
+      '<div class="stepper" role="group" aria-label="' + z.name + ' parcels">' +
+      '<button type="button" data-size="' + z.id + '" data-delta="-1" aria-label="Remove one ' + z.name.toLowerCase() + ' parcel">−</button>' +
+      '<output id="count-' + z.id + '" aria-live="polite">0</output>' +
+      '<button type="button" data-size="' + z.id + '" data-delta="1" aria-label="Add one ' + z.name.toLowerCase() + ' parcel">+</button></div>';
+    host.appendChild(row);
+  });
+  host.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-size]");
+    if (!b || b.disabled) return;
+    const id = b.dataset.size, delta = +b.dataset.delta;
+    const z = CONFIG.sizes.find((s) => s.id === id);
+    const next = state.counts[id] + delta;
+    if (next < 0) return;
+    if (delta > 0 && unitsChosen() + z.units > remaining(selDate(), selDir())) return;
+    state.counts[id] = next;
+    refresh();
+  });
+}
+function clampToCapacity() {
+  // If the chosen run has less room than the parcels picked, remove the largest parcels first.
+  const room = remaining(selDate(), selDir());
+  const order = [...CONFIG.sizes].sort((a, b) => b.units - a.units);
+  while (unitsChosen() > room) {
+    const z = order.find((s) => state.counts[s.id] > 0);
+    if (!z) break;
+    state.counts[z.id]--;
+  }
+}
+
+function refresh() {
+  const date = selDate(), dir = selDir();
+  // Direction availability
+  ["WK", "KW"].forEach((k) => {
+    const r = remaining(date, k);
+    const input = $("dir" + k);
+    input.disabled = r === 0;
+    $("sub" + k).textContent = r === 0 ? "Full for this Saturday" : r + " of " + CONFIG.capacityUnits + " cargo units free";
+  });
+  if ($("dir" + dir).disabled) {
+    const other = dir === "WK" ? "KW" : "WK";
+    if (!$("dir" + other).disabled) { $("dir" + other).checked = true; return refresh(); }
+  }
+  clampToCapacity();
+
+  const d = saturdays.find((x) => iso(x) === date);
+  const fri = new Date(d.getTime() - 864e5);
+  $("closeHint").textContent = (dir === "WK"
+    ? "We pick up on Friday evening, " + shortDate(fri) + ", and deliver on Saturday afternoon."
+    : "We pick up on Saturday afternoon and deliver before the end of the day.") + " Bookings close " + CONFIG.closeDay + " before the run.";
+
+  const D = DIRS[dir];
+  $("pickupLabel").textContent = "Pickup address in " + D.from;
+  $("deliveryLabel").textContent = "Delivery address in " + D.to;
+
+  // Steppers
+  const room = remaining(date, dir);
+  const used = unitsChosen();
+  CONFIG.sizes.forEach((z) => {
+    $("count-" + z.id).textContent = state.counts[z.id];
+    const minus = document.querySelector('button[data-size="' + z.id + '"][data-delta="-1"]');
+    const plus = document.querySelector('button[data-size="' + z.id + '"][data-delta="1"]');
+    minus.disabled = state.counts[z.id] === 0;
+    plus.disabled = used + z.units > room;
+  });
+
+  // Cargo meter
+  const taken = bookedUnits(date, dir);
+  const cells = $("cells");
+  cells.innerHTML = "";
+  for (let i = 0; i < CONFIG.capacityUnits; i++) {
+    const c = document.createElement("i");
+    if (i < taken) c.className = "taken";
+    else if (i < taken + used) c.className = "mine";
+    cells.appendChild(c);
+  }
+  $("cargoLabel").textContent = D.label + ", " + shortDate(d);
+  $("cargoRemain").textContent = used + " of " + room + " units used";
+
+  // Declared value
+  $("declared").max = CONFIG.maxDeclared;
+  $("declaredHint").textContent = "Maximum " + money(CONFIG.maxDeclared) + " per booking. This is the most we can pay if something is lost or damaged.";
+
+  // Summary
+  const lines = CONFIG.sizes.filter((z) => state.counts[z.id] > 0)
+    .map((z) => "<div>" + state.counts[z.id] + " x " + z.name + " at " + money(z.price) + "</div><div class=\"r\">" + money(state.counts[z.id] * z.price) + "</div>").join("");
+  $("summary").innerHTML = (lines || "<div style=\"grid-column:1/-1\" class=\"hint\">No parcels added yet.</div>") +
+    "<div class=\"total\">Total</div><div class=\"total-val\">" + money(priceChosen()) + "</div>";
+
+  validate();
+}
+
+/* ---- Validation ---- */
+function digits(s) { return (s.match(/\d/g) || []).length; }
+function validate() {
+  const v = (id) => $(id).value.trim();
+  const missing = [];
+  if (unitsChosen() < 1) missing.push("add at least one parcel");
+  if (!v("senderName")) missing.push("your name");
+  if (digits(v("senderPhone")) < 10) missing.push("your phone number");
+  if (!/^\S+@\S+\.\S+$/.test(v("senderEmail"))) missing.push("your email");
+  if (!v("pickupAddr")) missing.push("pickup address");
+  if (!v("recipName")) missing.push("recipient name");
+  if (digits(v("recipPhone")) < 10) missing.push("recipient phone");
+  if (!v("deliveryAddr")) missing.push("delivery address");
+  if (v("contents").length < 5) missing.push("what is in the parcels");
+  const dv = +v("declared");
+  if (!(dv >= 1)) missing.push("declared value");
+  else if (dv > CONFIG.maxDeclared) missing.push("declared value is over the " + money(CONFIG.maxDeclared) + " maximum");
+  if (!$("declAll").checked) missing.push("confirm your declaration in step 4");
+  if (!state.scrolled) missing.push("scroll to the end of the terms");
+  else if (!$("agree").checked) missing.push("agree to the terms");
+  if (!v("signName")) missing.push("type your name to sign");
+  else if (v("signName").toLowerCase().replace(/\s+/g, " ") !== v("senderName").toLowerCase().replace(/\s+/g, " ")) missing.push("signature must match your name");
+
+  $("go").disabled = missing.length > 0;
+  const st = $("status");
+  if (missing.length) { st.className = "status"; st.textContent = "Still needed: " + missing.join("; ") + "."; }
+  else { st.className = "status ready"; st.textContent = "Everything is filled in. Create your booking request."; }
+  return missing.length === 0;
+}
+
+/* ---- Terms scroll gate ---- */
+function checkScrolled() {
+  const t = $("terms");
+  if (!state.scrolled && t.scrollTop + t.clientHeight >= t.scrollHeight - 6) {
+    state.scrolled = true;
+    $("agree").disabled = false;
+    $("scrollNote").classList.add("done");
+    $("scrollText").textContent = "You reached the end. You can now agree to the terms.";
+    validate();
+  }
+}
+
+/* ---- Submit ---- */
+function stamp() {
+  return new Date().toLocaleString("en-CA", { timeZone: "America/Winnipeg", dateStyle: "full", timeStyle: "long" });
+}
+function buildRecord() {
+  const v = (id) => $(id).value.trim();
+  const date = selDate(), dir = selDir(), D = DIRS[dir];
+  const d = saturdays.find((x) => iso(x) === date);
+  const ref = "BL-" + date.replace(/-/g, "").slice(2) + "-" + dir + "-" + Math.random().toString(36).slice(2, 5).toUpperCase();
+  const parcels = CONFIG.sizes.filter((z) => state.counts[z.id] > 0).map((z) => "  " + state.counts[z.id] + " x " + z.name + " (" + money(z.price) + " each)").join("\n");
+  const decls = "  [x] Sender ticked one box confirming all of the following are true:\n" +
+    [...document.querySelectorAll("#declList li")].map((li, i) => "      " + (i + 1) + ". " + li.textContent).join("\n");
+  const lines = [
+    "BIRCHLINE COURIER BOOKING REQUEST",
+    "Reference: " + ref,
+    "Submitted: " + stamp(),
+    "",
+    "RUN",
+    "  " + D.label + ", " + longDate(d),
+    "  Cargo units: " + unitsChosen() + " of " + remaining(date, dir) + " free",
+    "",
+    "PARCELS",
+    parcels,
+    "  Total: " + money(priceChosen()),
+    "  Declared value: " + money(+v("declared")),
+    "  Contents: " + v("contents"),
+    "",
+    "SENDER",
+    "  " + v("senderName") + " | " + v("senderPhone") + " | " + v("senderEmail"),
+    "  Pickup (" + D.from + "): " + v("pickupAddr"),
+    "",
+    "RECIPIENT",
+    "  " + v("recipName") + " | " + v("recipPhone"),
+    "  Delivery (" + D.to + "): " + v("deliveryAddr"),
+    v("notes") ? "  Notes: " + v("notes") : "",
+    "",
+    "DECLARATION",
+    decls,
+    "",
+    "TERMS",
+    "  Terms version: " + CONFIG.termsVersion,
+    "  Scrolled to the end of the terms: yes",
+    "  Agreed to the full terms: yes",
+    "  Signed by typing: " + v("signName")
+  ];
+  return { ref, text: lines.filter((l, i, a) => !(l === "" && a[i - 1] === "")).join("\n") };
+}
+$("bookingForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (!validate()) return;
+  const r = buildRecord();
+  $("record").textContent = r.text;
+  $("doneLead").textContent = "Reference " + r.ref + ". It is not sent yet. Copy it and text or email it to " + CONFIG.contact.phone + " or " + CONFIG.contact.email + ". Your run is held once we reply to confirm.";
+  $("bookingForm").hidden = true;
+  document.querySelector(".sign").scrollIntoView({ block: "start" });
+  $("done").hidden = false;
+});
+$("copyBtn").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("record").textContent); $("copyNote").textContent = "Copied. Paste it into a text or email."; }
+  catch (err) {
+    const sel = window.getSelection(), range = document.createRange();
+    range.selectNodeContents($("record")); sel.removeAllRanges(); sel.addRange(range);
+    $("copyNote").textContent = "Your browser blocked copying. The text is selected, so copy it by hand.";
+  }
+});
+$("againBtn").addEventListener("click", () => {
+  $("done").hidden = true;
+  $("bookingForm").hidden = false;
+  $("bookingForm").reset();
+  CONFIG.sizes.forEach((z) => { state.counts[z.id] = 0; });
+  state.scrolled = false;
+  $("agree").disabled = true;
+  $("terms").scrollTop = 0;
+  $("scrollNote").classList.remove("done");
+  $("scrollText").textContent = "Scroll to the end of the terms to unlock the last box.";
+  buildDates();
+  refresh();
+  window.scrollTo(0, 0);
+});
+
+/* ---- Wire up ---- */
+buildDates();
+buildSizes();
+$("terms").addEventListener("scroll", checkScrolled);
+$("bookingForm").addEventListener("input", validate);
+$("bookingForm").addEventListener("change", (e) => {
+  if (e.target.id === "runDate" || e.target.name === "dir") refresh(); else validate();
+});
+refresh();
+checkScrolled();
+</script>
+</body>
+</html>
