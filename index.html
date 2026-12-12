@@ -189,6 +189,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { border-color
   </header>
 
   <form id="bookingForm" novalidate>
+    <input type="checkbox" id="botcheck" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+
 
     <fieldset id="step1">
       <legend><span class="n">1</span>Pick your run</legend>
@@ -306,7 +308,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { border-color
   </form>
 
   <section class="done-card" id="done" hidden aria-live="polite">
-    <h2>Your booking request is ready</h2>
+    <h2 id="doneTitle">Your booking request is ready</h2>
     <p id="doneLead"></p>
     <pre id="record"></pre>
     <div class="btns">
@@ -326,7 +328,8 @@ const CONFIG = {
   maxDeclared: 1000,                 // maximum declared value in dollars
   weeksAhead: 8,
   closeDay: "Thursday 8:00 pm",      // bookings for a Saturday close here (Winnipeg time)
-  contact: { phone: "(204) 555-0100", email: "bookings@birchline.example" },
+  contact: { phone: "(204) 555-0100", email: "bookings@birchline.example" },   // shown only if sending fails
+  web3formsKey: "2a8a2164-9829-489f-985b-516bbbd3a038",                       // public by design; emails go to the address you registered with Web3Forms
   sizes: [
     { id: "small",  name: "Small",  units: 1, price: 50,  spec: "Up to 12 x 12 x 8 in, 5 kg. About a shoebox." },
     { id: "medium", name: "Medium", units: 3, price: 75,  spec: "Up to 20 x 16 x 12 in, 15 kg. About a carry-on suitcase." },
@@ -573,12 +576,42 @@ function buildRecord() {
   ];
   return { ref, text: lines.filter((l, i, a) => !(l === "" && a[i - 1] === "")).join("\n") };
 }
-$("bookingForm").addEventListener("submit", (e) => {
+async function sendBooking(r) {
+  const v = (id) => $(id).value.trim();
+  const D = DIRS[selDir()];
+  const res = await fetch("https://api.web3forms.com/submit", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({
+      access_key: CONFIG.web3formsKey,
+      subject: "New booking " + r.ref + ": " + D.label + ", " + selDate(),
+      from_name: "Birchline booking page",
+      name: v("senderName"),
+      email: v("senderEmail"),
+      phone: v("senderPhone"),
+      message: r.text
+    })
+  });
+  const data = await res.json();
+  return res.ok && data.success === true;
+}
+$("bookingForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (!validate()) return;
+  if ($("botcheck").checked || !validate()) return;
   const r = buildRecord();
+  const go = $("go");
+  go.disabled = true;
+  go.textContent = "Sending your request";
+  let sent = false;
+  try { sent = await sendBooking(r); } catch (err) { sent = false; }
   $("record").textContent = r.text;
-  $("doneLead").textContent = "Reference " + r.ref + ". It is not sent yet. Copy it and text or email it to " + CONFIG.contact.phone + " or " + CONFIG.contact.email + ". Your run is held once we reply to confirm.";
+  if (sent) {
+    $("doneTitle").textContent = "Booking request sent";
+    $("doneLead").textContent = "Reference " + r.ref + ". We will text or email you to confirm your run. Your run is held once we confirm. A copy of your request is below for your records.";
+  } else {
+    $("doneTitle").textContent = "Your booking request is ready";
+    $("doneLead").textContent = "Reference " + r.ref + ". We could not send it from this page. Copy it below and text it to " + CONFIG.contact.phone + " or email it to " + CONFIG.contact.email + ". Your run is held once we reply to confirm.";
+  }
   $("bookingForm").hidden = true;
   document.querySelector(".sign").scrollIntoView({ block: "start" });
   $("done").hidden = false;
@@ -595,6 +628,7 @@ $("againBtn").addEventListener("click", () => {
   $("done").hidden = true;
   $("bookingForm").hidden = false;
   $("bookingForm").reset();
+  $("go").textContent = "Create booking request";
   CONFIG.sizes.forEach((z) => { state.counts[z.id] = 0; });
   state.scrolled = false;
   $("agree").disabled = true;
